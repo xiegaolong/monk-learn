@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>24点 · 点击式数字游戏（含提示）</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e3c3f 0%, #2a5a5e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 16px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 48px;
+            padding: 28px 24px 32px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5), inset 0 1px 4px rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            width: 100%;
+            max-width: 820px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #f7e9c3;
+            text-shadow: 0 4px 10px #0e1e20, 0 0 10px #b9d8d0;
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #bed9d4;
+            font-weight: 400;
+            font-size: 1.1rem;
+            margin-bottom: 24px;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px #0f1e1f;
+        }
+
+        /* 卡牌区域 */
+        .cards-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin: 24px 0 22px;
+            padding: 12px 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 100px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 6px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .card {
+            width: 90px;
+            height: 110px;
+            background: #fcf9f2;
+            border-radius: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #1b3b3f;
+            box-shadow: 0 10px 0 #132d2f, 0 8px 16px rgba(0, 0, 0, 0.5);
+            border: 2px solid #d8d0bd;
+            transition: all 0.15s ease;
+            text-shadow: 1px 1px 0 #fff9e6;
+            user-select: none;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 #132d2f, 0 12px 20px rgba(0, 0, 0, 0.6);
+            background: #fffdf7;
+        }
+
+        .card:active {
+            transform: translateY(4px);
+            box-shadow: 0 6px 0 #132d2f, 0 8px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 已使用的数字卡牌样式 */
+        .card.used {
+            opacity: 0.45;
+            pointer-events: none;
+            background: #b9b1a0;
+            box-shadow: 0 6px 0 #5e5548, 0 6px 12px rgba(0, 0, 0, 0.4);
+            transform: translateY(4px);
+            filter: grayscale(0.6);
+            cursor: default;
+        }
+
+        /* 操作面板 */
+        .operators-panel {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin: 18px 0 12px;
+        }
+
+        .op-btn {
+            background: #d9e3e3;
+            border: none;
+            border-radius: 60px;
+            width: 70px;
+            height: 70px;
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: #1e3c3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 0 #6f8e8e, 0 6px 14px rgba(0, 0, 0, 0.4);
+            transition: all 0.08s ease;
+            cursor: pointer;
+            border: 1px solid #c2dcdc;
+            user-select: none;
+        }
+
+        .op-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #6f8e8e, 0 6px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .op-btn.ctrl {
+            background: #f2e5cc;
+            box-shadow: 0 8px 0 #9b8a6d, 0 6px 14px rgba(0, 0, 0, 0.4);
+            border-color: #fff3dd;
+            color: #1e3c3f;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        /* 表达式显示 */
+        .expression-display {
+            width: 100%;
+            background: #1e2f31;
+            border-radius: 60px;
+            padding: 6px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: inset 0 6px 8px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid #4c6e6e;
+            min-height: 80px;
+            margin: 16px 0 10px;
+        }
+
+        .expression-text {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #e7f3e9;
+            letter-spacing: 1px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            flex: 1;
+            padding: 10px 0;
+        }
+
+        .expression-text .placeholder {
+            color: #7c9b98;
+            font-size: 1.2rem;
+            font-style: italic;
+            opacity: 0.9;
+        }
+
+        .clear-expression {
+            background: transparent;
+            border: none;
+            color: #aac7c3;
+            font-size: 2rem;
+            cursor: pointer;
+            padding: 0 8px;
+            transition: 0.1s;
+            line-height: 1;
+        }
+
+        .clear-expression:hover {
+            color: #ffb9a2;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 18px;
+            width: 100%;
+        }
+
+        .btn {
+            background: #f2e5cc;
+            border: none;
+            border-radius: 60px;
+            padding: 14px 30px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1e3c3f;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #9b8a6d, 0 6px 14px rgba(0, 0, 0, 0.4);
+            transition: all 0.08s ease;
+            letter-spacing: 0.5px;
+            border: 1px solid #fff3dd;
+            flex: 0 1 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 120px;
+        }
+
+        .btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #9b8a6d, 0 6px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn.primary {
+            background: #f5cf7b;
+            box-shadow: 0 8px 0 #b38d42, 0 6px 14px rgba(0, 0, 0, 0.4);
+            border-color: #ffe9b5;
+            color: #1f3b3a;
+        }
+
+        .btn.secondary {
+            background: #b5d0d0;
+            box-shadow: 0 8px 0 #6f8e8e, 0 6px 14px rgba(0, 0, 0, 0.4);
+            border-color: #d5eeee;
+            color: #122b2c;
+        }
+
+        .btn.hint-btn {
+            background: #f7d98c;
+            box-shadow: 0 8px 0 #b3923f, 0 6px 14px rgba(0, 0, 0, 0.4);
+            border-color: #ffeaad;
+            color: #2b3a1f;
+        }
+
+        .message {
+            min-height: 48px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 500;
+            padding: 12px 12px 0;
+            color: #f0e6cf;
+            transition: all 0.2s;
+            letter-spacing: 0.3px;
+            text-shadow: 0 2px 3px #0e1c1d;
+        }
+
+        .message.success {
+            color: #e7ffb0;
+            text-shadow: 0 0 10px #a9d86b, 0 2px 4px black;
+            font-size: 1.35rem;
+            font-weight: 600;
+        }
+
+        .message.error {
+            color: #ffc2a8;
+            text-shadow: 0 0 8px #ff6b4a, 0 2px 4px black;
+        }
+
+        .message.hint {
+            color: #ffedb0;
+            text-shadow: 0 0 10px #ffb347, 0 2px 4px black;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .footer-actions {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .hint-text {
+            color: #ccdfd9;
+            font-size: 0.95rem;
+            text-align: center;
+            margin-top: 16px;
+            opacity: 0.85;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            padding-top: 14px;
+            font-style: italic;
+            letter-spacing: 0.4px;
+        }
+
+        @media (max-width: 560px) {
+            .game-container {
+                padding: 20px 14px 24px;
+                border-radius: 32px;
+            }
+
+            h1 {
+                font-size: 1.9rem;
+            }
+
+            .card {
+                width: 68px;
+                height: 85px;
+                font-size: 2.6rem;
+                border-radius: 14px;
+            }
+
+            .cards-area {
+                gap: 10px;
+                padding: 12px 6px;
+            }
+
+            .op-btn {
+                width: 58px;
+                height: 58px;
+                font-size: 1.9rem;
+            }
+
+            .op-btn.ctrl {
+                font-size: 1.5rem;
+            }
+
+            .btn {
+                padding: 12px 18px;
+                font-size: 1rem;
+                min-width: 100px;
+            }
+
+            .expression-text {
+                font-size: 1.4rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .card {
+                width: 58px;
+                height: 72px;
+                font-size: 2.2rem;
+            }
+
+            .op-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 1.6rem;
+            }
+
+            .btn {
+                min-width: 80px;
+                font-size: 0.9rem;
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>⏱️ 24点</h1>
+        <div class="subtitle">点击数字和符号构建表达式，使结果为24</div>
+
+        <!-- 卡牌区域 -->
+        <div class="cards-area" id="cardsArea"></div>
+
+        <!-- 运算符按钮区域 -->
+        <div class="operators-panel">
+            <button class="op-btn" data-op="+">+</button>
+            <button class="op-btn" data-op="-">−</button>
+            <button class="op-btn" data-op="*">×</button>
+            <button class="op-btn" data-op="/">÷</button>
+            <button class="op-btn ctrl" data-op="(">(</button>
+            <button class="op-btn ctrl" data-op=")">)</button>
+            <button class="op-btn ctrl" data-op="backspace">⌫</button>
+            <button class="op-btn ctrl" data-op="clear">AC</button>
+        </div>
+
+        <!-- 表达式显示 -->
+        <div class="expression-display">
+            <div class="expression-text" id="expressionText">
+                <span class="placeholder">点击数字和符号开始...</span>
+            </div>
+            <button class="clear-expression" id="clearExpressionBtn" title="清空表达式">✕</button>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="action-buttons">
+            <button class="btn primary" id="submitBtn">✓ 验证</button>
+            <button class="btn hint-btn" id="hintBtn">💡 提示</button>
+        </div>
+
+        <!-- 消息提示 -->
+        <div class="message" id="message"></div>
+
+        <!-- 底部 -->
+        <div class="footer-actions">
+            <button class="btn" id="newGameBtn">🎲 新一局</button>
+        </div>
+        <div class="hint-text">点击数字卡牌和运算符按钮即可，无需键盘 · 提示会消耗一次机会哦</div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- 游戏状态 ----------
+            let currentNumbers = [];            // 当前四个数字
+            let tokens = [];                    // 表达式 token 数组 { type, value, cardIndex? }
+            let usedCardIndices = new Set();    // 已被使用的卡牌索引
+
+            // 提示相关
+            let hintUsedForCurrentGame = false; // 本局是否已经使用过提示
+
+            // DOM 元素
+            const cardsArea = document.getElementById('cardsArea');
+            const expressionText = document.getElementById('expressionText');
+            const messageDiv = document.getElementById('message');
+            const submitBtn = document.getElementById('submitBtn');
+            const hintBtn = document.getElementById('hintBtn');
+            const newGameBtn = document.getElementById('newGameBtn');
+            const clearExpressionBtn = document.getElementById('clearExpressionBtn');
+            const opButtons = document.querySelectorAll('.op-btn');
+
+            // ---------- 工具函数 ----------
+            function clearMessage() {
+                messageDiv.textContent = '';
+                messageDiv.className = 'message';
+            }
+
+            function showMessage(text, type = '') {
+                messageDiv.textContent = text;
+                messageDiv.className = 'message' + (type ? ' ' + type : '');
+            }
+
+            function refreshCardsUsedState() {
+                const cards = document.querySelectorAll('.card');
+                cards.forEach((card, idx) => {
+                    if (usedCardIndices.has(idx)) {
+                        card.classList.add('used');
+                    } else {
+                        card.classList.remove('used');
+                    }
+                });
+            }
+
+            function refreshExpressionDisplay() {
+                if (tokens.length === 0) {
+                    expressionText.innerHTML = '<span class="placeholder">点击数字和符号开始...</span>';
+                } else {
+                    const displayStr = tokens.map(t => {
+                        if (t.type === 'number') return t.value;
+                        if (t.value === '*') return '×';
+                        if (t.value === '/') return '÷';
+                        return t.value;
+                    }).join(' ');
+                    expressionText.textContent = displayStr;
+                }
+            }
+
+            function generateRandomNumbers() {
+                return [
+                    Math.floor(Math.random() * 13) + 1,
+                    Math.floor(Math.random() * 13) + 1,
+                    Math.floor(Math.random() * 13) + 1,
+                    Math.floor(Math.random() * 13) + 1
+                ];
+            }
+
+            // ---------- 24点求解器（用于提示） ----------
+            // 返回一个解法的字符串表达式，如果没有解返回 null
+            // 使用递归穷举：从数字列表中选两个数，做运算，合并成一个数，直到只剩一个数判断是否为24
+            function solve24(numbers) {
+                // numbers: 数字数组（长度为4的数组，数字为number）
+                // 返回解法表达式字符串，或 null
+                const EPS = 1e-6;
+
+                // 递归求解，输入为 { value, expr } 数组，其中 value 是数值，expr 是表达式字符串
+                function dfs(items) {
+                    if (items.length === 1) {
+                        if (Math.abs(items[0].value - 24) < EPS) {
+                            return items[0].expr;
+                        }
+                        return null;
+                    }
+                    const n = items.length;
+                    for (let i = 0; i < n; i++) {
+                        for (let j = 0; j < n; j++) {
+                            if (i === j) continue;
+                            // 选取两个不同的元素
+                            const a = items[i];
+                            const b = items[j];
+                            // 剩下的元素
+                            const rest = items.filter((_, idx) => idx !== i && idx !== j);
+
+                            // 尝试所有运算：a + b, a - b, b - a, a * b, a / b, b / a (但除法要注意除数不为0)
+                            // 注意：为了避免重复，可以限制i<j，但为了简单，我们不限制，但运算种类会覆盖对称情况。
+                            // 为了减少重复，当i<j时进行运算，但a-b和b-a都需要，所以还是遍历所有i,j
+                            // 使用一个Set来去重？不必要，找到第一个解即可。
+                            
+                            // 加
+                            let newVal = a.value + b.value;
+                            let newExpr = `(${a.expr}+${b.expr})`;
+                            let res = dfs([...rest, { value: newVal, expr: newExpr }]);
+                            if (res) return res;
+
+                            // 减 (a-b)
+                            newVal = a.value - b.value;
+                            newExpr = `(${a.expr}-${b.expr})`;
+                            res = dfs([...rest, { value: newVal, expr: newExpr }]);
+                            if (res) return res;
+
+                            // 乘
+                            newVal = a.value * b.value;
+                            newExpr = `(${a.expr}*${b.expr})`;
+                            res = dfs([...rest, { value: newVal, expr: newExpr }]);
+                            if (res) return res;
+
+                            // 除 (a/b) 需要 b.value != 0
+                            if (Math.abs(b.value) > EPS) {
+                                newVal = a.value / b.value;
+                                newExpr = `(${a.expr}/${b.expr})`;
+                                res = dfs([...rest, { value: newVal, expr: newExpr }]);
+                                if (res) return res;
+                            }
+                        }
+                    }
+                    return null;
+                }
+
+                // 初始化 items
+                const initialItems = numbers.map((num, idx) => ({
+                    value: num,
+                    expr: String(num)
+                }));
+                return dfs(initialItems);
+            }
+
+            // ---------- 提示功能 ----------
+            function provideHint() {
+                if (hintUsedForCurrentGame) {
+                    showMessage('💡 本局已经使用过提示啦，自己试试看吧', 'hint');
+                    return;
+                }
+
+                // 调用求解器
+                const solution = solve24(currentNumbers);
+                if (!solution) {
+                    showMessage('😕 这组数字似乎无解… 试试新一局吧', 'error');
+                    // 即便无解也标记为已使用，避免反复点击
+                    hintUsedForCurrentGame = true;
+                    return;
+                }
+
+                // 美化显示：将 * 显示为 ×，/ 显示为 ÷
+                const prettySolution = solution
+                    .replace(/\*/g, '×')
+                    .replace(/\//g, '÷')
+                    // 去掉最外层可能多余的括号？不必要，看着还行
+                    ;
+                // 显示提示
+                showMessage(`💡 提示：${prettySolution} = 24`, 'hint');
+                // 标记已用
+                hintUsedForCurrentGame = true;
+            }
+
+            // ---------- 游戏逻辑 ----------
+            function renderCards() {
+                cardsArea.innerHTML = '';
+                currentNumbers.forEach((num, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.textContent = num;
+                    card.dataset.index = index;
+                    card.dataset.value = num;
+
+                    card.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (usedCardIndices.has(index)) return;
+
+                        tokens.push({
+                            type: 'number',
+                            value: String(num),
+                            cardIndex: index
+                        });
+                        usedCardIndices.add(index);
+
+                        refreshCardsUsedState();
+                        refreshExpressionDisplay();
+                        clearMessage();
+                    });
+
+                    cardsArea.appendChild(card);
+                });
+                usedCardIndices.clear();
+                refreshCardsUsedState();
+            }
+
+            function resetState(keepNumbers = true) {
+                tokens = [];
+                usedCardIndices.clear();
+                refreshCardsUsedState();
+                refreshExpressionDisplay();
+                clearMessage();
+                if (!keepNumbers) {
+                    // 不用特别处理，由newGame负责
+                }
+            }
+
+            function newGame() {
+                currentNumbers = generateRandomNumbers();
+                renderCards();
+                tokens = [];
+                usedCardIndices.clear();
+                refreshExpressionDisplay();
+                clearMessage();
+                hintUsedForCurrentGame = false; // 重置提示标记
+            }
+
+            function addOperator(op) {
+                if (op === 'backspace') {
+                    backspace();
+                    return;
+                }
+                if (op === 'clear') {
+                    resetState(true);
+                    return;
+                }
+                tokens.push({
+                    type: (op === '(' || op === ')') ? 'paren' : 'operator',
+                    value: op
+                });
+                refreshExpressionDisplay();
+                clearMessage();
+            }
+
+            function backspace() {
+                if (tokens.length === 0) return;
+                const last = tokens.pop();
+                if (last.type === 'number' && last.cardIndex !== undefined) {
+                    usedCardIndices.delete(last.cardIndex);
+                }
+                refreshCardsUsedState();
+                refreshExpressionDisplay();
+                clearMessage();
+            }
+
+            function clearExpression() {
+                resetState(true);
+            }
+
+            // ---------- 验证 ----------
+            function extractNumbersFromTokens() {
+                return tokens.filter(t => t.type === 'number').map(t => parseInt(t.value, 10));
+            }
+
+            function isSameMultiset(arr1, arr2) {
+                if (arr1.length !== arr2.length) return false;
+                const sorted1 = [...arr1].sort((a, b) => a - b);
+                const sorted2 = [...arr2].sort((a, b) => a - b);
+                for (let i = 0; i < sorted1.length; i++) {
+                    if (sorted1[i] !== sorted2[i]) return false;
+                }
+                return true;
+            }
+
+            function tokensToExpressionString() {
+                return tokens.map(t => {
+                    if (t.type === 'number') return t.value;
+                    return t.value;
+                }).join('');
+            }
+
+            function safeEvaluate(expr) {
+                const cleaned = expr.replace(/\s+/g, '');
+                if (!/^[\d+\-*/().]+$/.test(cleaned)) {
+                    throw new Error('包含非法字符');
+                }
+                try {
+                    const result = new Function('return (' + cleaned + ');')();
+                    if (typeof result !== 'number' || !isFinite(result)) {
+                        throw new Error('结果不是有效数字');
+                    }
+                    return result;
+                } catch (e) {
+                    throw new Error('表达式无效');
+                }
+            }
+
+            function validateExpression() {
+                if (tokens.length === 0) {
+                    showMessage('📝 请先点击数字和符号构建表达式', 'error');
+                    return;
+                }
+
+                const exprNumbers = extractNumbersFromTokens();
+                if (!isSameMultiset(exprNumbers, currentNumbers)) {
+                    const currentStr = [...currentNumbers].sort((a,b)=>a-b).join(', ');
+                    const exprStr = [...exprNumbers].sort((a,b)=>a-b).join(', ');
+                    showMessage(`❌ 必须使用全部四个数字: ${currentStr} (你用了: ${exprStr})`, 'error');
+                    return;
+                }
+
+                const exprStr = tokensToExpressionString();
+                let result;
+                try {
+                    result = safeEvaluate(exprStr);
+                } catch (e) {
+                    showMessage(`❌ 表达式无效 (${e.message})`, 'error');
+                    return;
+                }
+
+                const epsilon = 1e-6;
+                if (Math.abs(result - 24) < epsilon) {
+                    showMessage(`🎉 正确！结果为24！`, 'success');
+                    document.querySelectorAll('.card').forEach(card => {
+                        card.style.transition = '0.1s';
+                        card.style.transform = 'scale(1.05)';
+                        setTimeout(() => {
+                            card.style.transform = '';
+                        }, 150);
+                    });
+                } else {
+                    const displayResult = Number.isInteger(result) ? result : result.toFixed(2);
+                    showMessage(`❌ 结果 = ${displayResult}，不是24，再试试`, 'error');
+                }
+            }
+
+            // ---------- 事件绑定 ----------
+            opButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const op = btn.dataset.op;
+                    addOperator(op);
+                });
+            });
+
+            submitBtn.addEventListener('click', validateExpression);
+            hintBtn.addEventListener('click', provideHint);
+            clearExpressionBtn.addEventListener('click', clearExpression);
+            newGameBtn.addEventListener('click', newGame);
+
+            // 初始化
+            function init() {
+                newGame();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
